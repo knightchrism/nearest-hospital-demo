@@ -16,9 +16,9 @@
 
 ## The problem
 
-Ask an AI "what's the nearest hospital?" and it will often answer with straight-line distance. **In Jacksonville that can be the hospital across the St. Johns River**, which looks 2 miles away on a map but is a long detour by road to the nearest bridge.
+A nearest-hospital lookup that uses straight-line distance can pick the wrong facility. **In Jacksonville that can be the hospital across the St. Johns River**, which looks 2 miles away on a map but is a long detour by road to the nearest bridge.
 
-This demo shows how an **LLM + GIS-tools agent** gets it right. It snaps your location to the real road network, routes over actual roads and bridges, and ranks hospitals by **drive time**, not by distance on a map.
+This is an interactive geospatial proximity and nearest-facility routing demo. It snaps your location to the real road network, routes over actual roads and bridges, and ranks hospitals by **drive time**, not by distance on a map. Spatial analysis and automated QA/QC check river crossings so the drive-time winner is the hospital you can actually reach fastest.
 
 <p align="center"><img src="docs/interactive-demo.gif" alt="Interactive mode: drop a pin in Arlington, compare the straight-line and drive-time nearest hospitals" width="90%"></p>
 
@@ -46,7 +46,7 @@ flowchart LR
     Q["💬 Question<br/>nearest hospital to here?"] --> G["📍 Geocode / snap<br/>Nominatim → nearest road node"]
     G --> N["🛣️ Network routing<br/>real roads + bridges<br/>(OSRM / OSMnx Dijkstra)"]
     N --> K["⏱️ Rank by travel time<br/>all 11 hospitals"]
-    K --> E["🤖 Model explains<br/>why the map-closest one is wrong"]
+    K --> E["📋 Result<br/>why the map-closest one is slower"]
     style Q fill:#0d2238,color:#fff,stroke:#c9a227
     style E fill:#0d2238,color:#fff,stroke:#c9a227
     style N fill:#1b9e4b,color:#fff
@@ -56,7 +56,7 @@ flowchart LR
 2. **Geocode / snap:** an address is geocoded with Nominatim, or a pin is dropped, and the point is snapped to the nearest node of the OSM drivable road graph.
 3. **Network routing:** shortest paths over real roads and bridges, weighted by travel time.
 4. **Rank by travel time:** every candidate hospital is sorted by drive minutes.
-5. **Model explains:** the agent reports the answer in plain language, including why the straight-line pick is slower ("it's across the river; the bridge detour adds ~3 minutes").
+5. **Result:** the map reports the drive-time nearest hospital in plain language, including why the straight-line pick is slower ("it's across the river; the bridge detour adds ~3 minutes").
 
 ## Live mode: drop a pin or search
 
@@ -71,7 +71,7 @@ Click anywhere in Duval County, or type an address or place. The page ranks all 
 | Layer | Tools |
 |---|---|
 | Data | OpenStreetMap (Geofabrik Florida extract), pyosmium clip to Duval County |
-| Network analysis | OSMnx, NetworkX (Dijkstra on travel time), Shapely (river-crossing test) |
+| Network analysis | OSMnx, NetworkX (Dijkstra on travel time), Shapely (spatial river-crossing test and automated QA/QC) |
 | Live routing / geocoding | OSRM public demo router, Nominatim |
 | Front end | Leaflet, OSM tiles, vanilla JS; static GitHub Pages |
 
@@ -114,10 +114,6 @@ rm /tmp/fl.pbf /tmp/duval_drive.osm         # intermediates aren't needed by the
 - **Live routing:** [Project OSRM](https://project-osrm.org/) public demo server. **Geocoding:** [Nominatim](https://nominatim.org/) (© OpenStreetMap contributors).
 - **HIFLD Hospitals** was the intended cross-check. The public endpoint timed out during the build, so this version uses OSM only.
 - **Libraries:** OSMnx, NetworkX, pyosmium, Shapely, Leaflet.
-
-## AI-assistance disclosure
-
-An AI assistant helped build this project (code, data processing, graphics, and documentation) under the direction of Christopher Knight, GeoKnight GIS. Every number comes from the scripts in this repo running on public OpenStreetMap data, or from live routing in your browser. None are hand-entered.
 
 ## License
 

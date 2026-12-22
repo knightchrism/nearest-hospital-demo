@@ -50,10 +50,10 @@ small,.foot{color:#5b6775;font-size:12px}
 <li><b>Geocode / snap:</b> the location is matched to the nearest node on the OpenStreetMap drivable road network.</li>
 <li><b>Network routing:</b> Dijkstra shortest paths over real roads and bridges, weighted by travel time (OSM speed limits, with typical speeds filled in where they are missing).</li>
 <li><b>Rank by travel time:</b> every candidate hospital is ranked by drive minutes, not by straight-line miles.</li>
-<li><b>Model explains:</b> the LLM agent calls these GIS tools, then reports the answer in plain language and says why the straight-line pick is wrong (e.g. the river is between you and it).</li>
+<li><b>Result:</b> the map reports the drive-time nearest hospital in plain language and says why the straight-line pick is slower (e.g. the river is between you and it).</li>
 </ol>
 <p><small>Times are free-flow estimates with no live traffic. This is a methodology demo, not medical or navigation advice. Hospitals are named OSM <code>amenity=hospital</code> features in Duval County, limited to general acute-care hospitals; UF Health Jacksonville (downtown) is mapped in OSM as a relation, so it was added manually from its OSM/Nominatim location.</small></p></div>
-<p class="foot">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), road network from the Geofabrik Florida extract. Live mode: routing by the <a href="https://project-osrm.org/">OSRM</a> public demo server (OSM data, free-flow, no traffic); geocoding by <a href="https://nominatim.org/">Nominatim</a>/OpenStreetMap. Built by GeoKnight GIS with AI assistance.</p>
+<p class="foot">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), road network from the Geofabrik Florida extract. Live mode: routing by the <a href="https://project-osrm.org/">OSRM</a> public demo server (OSM data, free-flow, no traffic); geocoding by <a href="https://nominatim.org/">Nominatim</a>/OpenStreetMap. Built by GeoKnight GIS.</p>
 </aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data/results.js"></script>
@@ -77,7 +77,7 @@ function show(i){const r=R[i];layer.clearLayers();document.getElementById('rank'
  const s=r.straight,d=r.drive;
  document.getElementById('bad').innerHTML=`<div class="k">Straight-line nearest</div><div class="h">${s.hospital}</div><div class="n">${s.crow_mi} mi as the crow flies</div><div class="n">Actual drive: <b>${s.drive_mi} mi</b></div><div class="big">${s.drive_min} min</div>`;
  document.getElementById('good').innerHTML=`<div class="k">Drive-time nearest</div><div class="h">${d.hospital}</div><div class="n">${d.crow_mi} mi as the crow flies</div><div class="n">Actual drive: <b>${d.drive_mi} mi</b></div><div class="big">${d.drive_min} min</div>`;
- document.getElementById('verdict').innerHTML=`<b>Agent answer:</b> The nearest hospital <i>by drive time</i> is <b>${d.hospital}</b> (~${d.drive_min} min, ${d.drive_mi} mi), on your side of the St. Johns River. ${s.hospital} looks closer on a map (${s.crow_mi} mi straight-line), but the straight line crosses the river, so reaching it by road means detouring to a bridge: ${s.drive_mi} mi and about ${s.drive_min} min, <b>${(s.drive_min-d.drive_min).toFixed(1)} min slower</b>.`;
+ document.getElementById('verdict').innerHTML=`<b>Result:</b> The nearest hospital <i>by drive time</i> is <b>${d.hospital}</b> (~${d.drive_min} min, ${d.drive_mi} mi), on your side of the St. Johns River. ${s.hospital} looks closer on a map (${s.crow_mi} mi straight-line), but the straight line crosses the river, so reaching it by road means detouring to a bridge: ${s.drive_mi} mi and about ${s.drive_min} min, <b>${(s.drive_min-d.drive_min).toFixed(1)} min slower</b>.`;
 }
 show(0);
 
@@ -115,8 +115,8 @@ async function live(lat,lon,label){
   document.getElementById('bad').innerHTML=`<div class="k">Straight-line nearest</div><div class="h">${sl.name}</div><div class="n">${f(sl.crow,2)} mi as the crow flies</div><div class="n">Actual drive: <b>${f(sl.mi,2)} mi</b></div><div class="big">${f(sl.min)} min</div>`;
   document.getElementById('good').innerHTML=`<div class="k">Drive-time nearest</div><div class="h">${dr.name}</div><div class="n">${f(dr.crow,2)} mi as the crow flies</div><div class="n">Actual drive: <b>${f(dr.mi,2)} mi</b></div><div class="big">${f(dr.min)} min</div>`;
   document.getElementById('verdict').innerHTML= sl===dr
-   ? `<b>Agent answer:</b> <b>${dr.name}</b> is nearest by straight line <i>and</i> by drive time (~${f(dr.min)} min, ${f(dr.mi,2)} mi). No river trap here.`
-   : `<b>Agent answer:</b> The nearest hospital <i>by drive time</i> is <b>${dr.name}</b> (~${f(dr.min)} min, ${f(dr.mi,2)} mi). ${sl.name} looks closer on a map (${f(sl.crow,2)} mi straight-line), but the road trip is ${f(sl.mi,2)} mi and about ${f(sl.min)} min, <b>${f(sl.min-dr.min)} min slower</b>, usually because a river or bridge is in the way.`;
+   ? `<b>Result:</b> <b>${dr.name}</b> is nearest by straight line <i>and</i> by drive time (~${f(dr.min)} min, ${f(dr.mi,2)} mi). No river trap here.`
+   : `<b>Result:</b> The nearest hospital <i>by drive time</i> is <b>${dr.name}</b> (~${f(dr.min)} min, ${f(dr.mi,2)} mi). ${sl.name} looks closer on a map (${f(sl.crow,2)} mi straight-line), but the road trip is ${f(sl.mi,2)} mi and about ${f(sl.min)} min, <b>${f(sl.min-dr.min)} min slower</b>, usually because a river or bridge is in the way.`;
   document.getElementById('rank').innerHTML='<tr><th>#</th><th>Hospital</th><th>Drive</th><th>Road mi</th><th>Straight mi</th></tr>'+rows.map((r,i)=>`<tr class="${i===0?'win':''} ${r===sl?'sl':''}"><td>${i+1}</td><td>${r.name}</td><td>${f(r.min)} min</td><td>${f(r.mi,1)}</td><td>${f(r.crow,1)}</td></tr>`).join('');
   msg('Done. Drive times are free-flow estimates from the public OSRM demo router (no live traffic).');
  }catch(e){msg('Live routing is unavailable right now ('+(e.name==='AbortError'?'timed out':e.message)+'). The public demo router may be busy; please try again in a minute, or use the example cases above.',true)}
